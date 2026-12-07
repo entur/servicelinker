@@ -610,8 +610,8 @@ class StaxOutputRegressionTest {
         val existing =
             mapOf(
                 jpId to
-                    mapOf(
-                        "SL:existing" to ExistingSlijpInfo("SLIJP:orig", "5", "2"),
+                    listOf(
+                        ExistingSlijpInfo("SLIJP:orig", "5", order = 1, serviceLinkRef = "SL:existing", serviceLinkRefVersion = "2"),
                     ),
             )
         val allServiceLinks =
@@ -643,6 +643,7 @@ class StaxOutputRegressionTest {
                             ),
                     ),
                 allServiceLinks = allServiceLinks,
+                pairKeyByServiceLinkId = emptyMap(),
                 jpStopSequences = jpStopSequences,
                 existingSlijpEntries = existing,
                 declaredStopIds = setOf("TST:SSP:A", "TST:SSP:B", "TST:SSP:C"),
@@ -685,6 +686,7 @@ class StaxOutputRegressionTest {
                             ),
                     ),
                 allServiceLinks = mapOf("A_B" to "SL:1"),
+                pairKeyByServiceLinkId = emptyMap(),
                 jpStopSequences = emptyMap(),
                 existingSlijpEntries = emptyMap(),
                 declaredStopIds = setOf("SSP:A"), // B is NOT declared
@@ -711,6 +713,7 @@ class StaxOutputRegressionTest {
                 netexProcessor.buildInjectionPlan(
                     newServiceLinkData = emptyMap(),
                     allServiceLinks = mapOf("SSP:A_SSP:B" to "SL:1"), // only A→B, not B→C
+                    pairKeyByServiceLinkId = emptyMap(),
                     jpStopSequences = mapOf("TST:JP:1" to listOf("SSP:A", "SSP:B", "SSP:C")),
                     existingSlijpEntries = emptyMap(),
                     declaredStopIds = emptySet(),
@@ -726,6 +729,7 @@ class StaxOutputRegressionTest {
             netexProcessor.buildInjectionPlan(
                 newServiceLinkData = emptyMap(),
                 allServiceLinks = emptyMap(),
+                pairKeyByServiceLinkId = emptyMap(),
                 jpStopSequences = emptyMap(),
                 existingSlijpEntries = emptyMap(),
                 declaredStopIds = emptySet(),

@@ -34,9 +34,13 @@ data class SlijpEntry(
     val serviceLinkRefVersion: String?,
 )
 
-/** Metadata about an existing ServiceLinkInJourneyPattern, extracted from a DOM parse. */
+/** An existing ServiceLinkInJourneyPattern. A blank version is read as "1". */
 data class ExistingSlijpInfo(
-    val id: String,
+    /** Null when the entry has no id. The entry still matches, and gets a generated id. */
+    val id: String?,
     val version: String,
+    /** The order attribute, or the 1-based position in linksInSequence when it is missing. */
+    val order: Int,
+    val serviceLinkRef: String,
     val serviceLinkRefVersion: String?,
 )
