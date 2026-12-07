@@ -13,6 +13,11 @@
         <CompositeFrame id="TST:CompositeFrame:1" version="1">
             <frames>
                 <ServiceFrame id="TST:ServiceFrame:1" version="1">
+                    <routes>
+                        <Route version="1" id="TST:Route:1">
+                            <LineRef ref="TST:Line:1" version="1"/>
+                        </Route>
+                    </routes>
                     <lines>
                         <Line version="1" id="TST:Line:1">
                             <Name>Repeat</Name>
@@ -62,7 +67,7 @@
                     </serviceLinks>
                     <journeyPatterns>
                         <JourneyPattern id="TST:JourneyPattern:JP1" version="1">
-                            <LineRef ref="TST:Line:1" version="1"/>
+                            <RouteRef ref="TST:Route:1" version="1"/>
                             <pointsInSequence>
                                 <StopPointInJourneyPattern id="TST:StopPointInJourneyPattern:JP1_1" version="1" order="1">
                                     <ScheduledStopPointRef ref="TST:ScheduledStopPoint:A" version="1"/>
@@ -96,7 +101,7 @@
                             </linksInSequence>
                         </JourneyPattern>
                         <JourneyPattern id="TST:JourneyPattern:JP2" version="1">
-                            <LineRef ref="TST:Line:1" version="1"/>
+                            <RouteRef ref="TST:Route:1" version="1"/>
                             <pointsInSequence>
                                 <StopPointInJourneyPattern id="TST:StopPointInJourneyPattern:JP2_1" version="1" order="1">
                                     <ScheduledStopPointRef ref="TST:ScheduledStopPoint:A" version="1"/>
@@ -107,7 +112,7 @@
                             </pointsInSequence>
                         </JourneyPattern>
                         <JourneyPattern id="TST:JourneyPattern:JP3" version="1">
-                            <LineRef ref="TST:Line:1" version="1"/>
+                            <RouteRef ref="TST:Route:1" version="1"/>
                             <pointsInSequence>
                                 <StopPointInJourneyPattern id="TST:StopPointInJourneyPattern:JP3_1" version="1" order="1">
                                     <ScheduledStopPointRef ref="TST:ScheduledStopPoint:A" version="1"/>
@@ -127,7 +132,7 @@
                             </pointsInSequence>
                         </JourneyPattern>
                         <JourneyPattern id="TST:JourneyPattern:JP4" version="1">
-                            <LineRef ref="TST:Line:1" version="1"/>
+                            <RouteRef ref="TST:Route:1" version="1"/>
                             <pointsInSequence>
                                 <StopPointInJourneyPattern id="TST:StopPointInJourneyPattern:JP4_1" version="1" order="1">
                                     <ScheduledStopPointRef ref="TST:ScheduledStopPoint:A" version="1"/>
