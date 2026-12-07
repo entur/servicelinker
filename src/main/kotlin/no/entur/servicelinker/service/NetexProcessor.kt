@@ -95,6 +95,7 @@ class NetexProcessor(
             buildInjectionPlan(
                 newServiceLinkData = newServiceLinkData,
                 allServiceLinks = allServiceLinks,
+                pairKeyByServiceLinkId = metadata.pairKeyByServiceLinkId,
                 jpStopSequences = metadata.stopSequences,
                 existingSlijpEntries = metadata.existingSlijp,
                 declaredStopIds = metadata.stopIdsAndVersions.keys,
@@ -321,8 +322,9 @@ class NetexProcessor(
     fun buildInjectionPlan(
         newServiceLinkData: Map<String, ServiceLinkData>,
         allServiceLinks: Map<String, String>,
+        pairKeyByServiceLinkId: Map<String, String>,
         jpStopSequences: Map<String, List<String>>,
-        existingSlijpEntries: Map<String, Map<String, ExistingSlijpInfo>>,
+        existingSlijpEntries: Map<String, List<ExistingSlijpInfo>>,
         declaredStopIds: Set<String>,
     ): InjectionPlan {
         // Stub stops: referenced by new ServiceLinks but not declared in this file
@@ -333,52 +335,20 @@ class NetexProcessor(
         }
         val stubStops = referencedStops.filterKeys { it !in declaredStopIds }
 
-        // Per-JP merged linksInSequence
-        val jpLinks = mutableMapOf<String, List<SlijpEntry>>()
-        for ((jpId, stopRefIds) in jpStopSequences) {
-            val existing = existingSlijpEntries[jpId] ?: emptyMap()
-            val entries = mutableListOf<SlijpEntry>()
-            var order = 1
-            val codespace = jpId.split(":").firstOrNull() ?: continue
-            val jpLocalId = jpId.split(":").lastOrNull() ?: ""
-
-            for (i in 0 until stopRefIds.size - 1) {
-                val fromRef = stopRefIds[i]
-                val toRef = stopRefIds[i + 1]
-                val pairKey = "${fromRef}_$toRef"
-                val serviceLinkId = allServiceLinks[pairKey] ?: error("Missing ServiceLink for pair $pairKey in JP $jpId")
-
-                val existingEntry = existing[serviceLinkId]
-                if (existingEntry != null) {
-                    entries.add(
-                        SlijpEntry(
-                            id = existingEntry.id,
-                            version = existingEntry.version,
-                            order = order,
-                            serviceLinkRef = serviceLinkId,
-                            serviceLinkRefVersion = existingEntry.serviceLinkRefVersion,
-                        ),
+        // ServiceLinkInJourneyPattern ids must be unique in the whole document (XSD key).
+        val takenIds = existingSlijpEntries.values.flatten().mapNotNullTo(mutableSetOf()) { it.id }
+        val jpLinks =
+            jpStopSequences
+                .mapValues { (jpId, stopRefIds) ->
+                    linksInSequence(
+                        jpId,
+                        stopRefIds,
+                        existingSlijpEntries[jpId].orEmpty(),
+                        allServiceLinks,
+                        pairKeyByServiceLinkId,
+                        takenIds,
                     )
-                } else {
-                    val fromLocalId = fromRef.split(":").lastOrNull() ?: fromRef
-                    val toLocalId = toRef.split(":").lastOrNull() ?: toRef
-                    val slijpId = "$codespace:ServiceLinkInJourneyPattern:${jpLocalId}_${fromLocalId}_to_$toLocalId"
-                    entries.add(
-                        SlijpEntry(
-                            id = slijpId,
-                            version = "1",
-                            order = order,
-                            serviceLinkRef = serviceLinkId,
-                            serviceLinkRefVersion = null,
-                        ),
-                    )
-                }
-                order++
-            }
-            if (entries.isNotEmpty()) {
-                jpLinks[jpId] = entries
-            }
-        }
+                }.filterValues { it.isNotEmpty() }
 
         return InjectionPlan(
             newServiceLinks = newServiceLinkData.values.toList(),
@@ -387,12 +357,67 @@ class NetexProcessor(
         )
     }
 
+    /**
+     * Merged linksInSequence for one JourneyPattern. Each position keeps a provider entry for the
+     * same stop pair when there is one: first the entry at the same order, then the first unused
+     * one. A JP that runs over the same ServiceLink twice then keeps one entry per occurrence.
+     * Positions without an entry, or with an entry that has no id, get a generated id that is
+     * not in [takenIds].
+     */
+    private fun linksInSequence(
+        jpId: String,
+        stopRefIds: List<String>,
+        existing: List<ExistingSlijpInfo>,
+        allServiceLinks: Map<String, String>,
+        pairKeyByServiceLinkId: Map<String, String>,
+        takenIds: MutableSet<String>,
+    ): List<SlijpEntry> {
+        val pairs = stopRefIds.zipWithNext()
+        val pairKeys = pairs.map { (fromRef, toRef) -> "${fromRef}_$toRef" }
+        val serviceLinkIds = pairKeys.map { allServiceLinks[it] ?: error("Missing ServiceLink for pair $it in JP $jpId") }
+
+        // The id check covers a ServiceLink that is not declared in the input, so its stop pair is unknown.
+        fun ExistingSlijpInfo.covers(i: Int) = pairKeyByServiceLinkId[serviceLinkRef] == pairKeys[i] || serviceLinkRef == serviceLinkIds[i]
+
+        val unused = existing.sortedBy { it.order }.toMutableList()
+        val matches = MutableList<ExistingSlijpInfo?>(pairs.size) { null }
+        for (sameOrder in listOf(true, false)) {
+            for (i in pairs.indices) {
+                if (matches[i] != null) continue
+                val match = unused.firstOrNull { (!sameOrder || it.order == i + 1) && it.covers(i) } ?: continue
+                matches[i] = match
+                unused.remove(match)
+            }
+        }
+
+        val codespace = jpId.substringBefore(":")
+        val jpLocalId = jpId.substringAfterLast(":")
+        return pairs.mapIndexed { i, (fromRef, toRef) ->
+            val order = i + 1
+
+            fun generatedId(): String {
+                val fromLocalId = fromRef.substringAfterLast(":")
+                val toLocalId = toRef.substringAfterLast(":")
+                val baseId = "$codespace:ServiceLinkInJourneyPattern:${jpLocalId}_${fromLocalId}_to_$toLocalId"
+                return generateSequence(baseId) { "${it}_$order" }.first { it !in takenIds }.also { takenIds.add(it) }
+            }
+
+            val match = matches[i]
+            if (match != null) {
+                SlijpEntry(match.id ?: generatedId(), match.version, order, match.serviceLinkRef, match.serviceLinkRefVersion)
+            } else {
+                SlijpEntry(generatedId(), "1", order, serviceLinkIds[i], serviceLinkRefVersion = null)
+            }
+        }
+    }
+
     /** Build an InjectionPlan for a ZIP file entry using pre-routed data. */
     fun buildZipInjectionPlan(
         newServiceLinksForThisDoc: List<Pair<String, RoutedPair>>,
         allServiceLinks: Map<String, String>,
+        pairKeyByServiceLinkId: Map<String, String>,
         jpStopSequences: Map<String, List<String>>,
-        existingSlijpEntries: Map<String, Map<String, ExistingSlijpInfo>>,
+        existingSlijpEntries: Map<String, List<ExistingSlijpInfo>>,
         declaredStopIds: Set<String>,
     ): InjectionPlan {
         val newData = LinkedHashMap<String, ServiceLinkData>()
@@ -402,6 +427,7 @@ class NetexProcessor(
         return buildInjectionPlan(
             newData,
             allServiceLinks,
+            pairKeyByServiceLinkId,
             jpStopSequences,
             existingSlijpEntries,
             declaredStopIds,

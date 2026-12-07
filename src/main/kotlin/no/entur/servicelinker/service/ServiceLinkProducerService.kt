@@ -97,12 +97,13 @@ class ServiceLinkProducerService(
         val stopDeclarationFile = mutableMapOf<String, String>() // stopId → filename
         val stopVersions = mutableMapOf<String, String>() // stopId → version from declaration
         val existingServiceLinksGlobal = mutableMapOf<String, String>()
+        val pairKeyByServiceLinkIdGlobal = mutableMapOf<String, String>()
         val rawPairRefs = linkedMapOf<String, RawPairRef>()
         var firstXmlFile: String? = null
 
         val jpStopSequencesByFile = mutableMapOf<String, Map<String, List<String>>>()
         val jpModeMapGlobal = mutableMapOf<String, TransportMode?>()
-        val existingSlijpByFile = mutableMapOf<String, Map<String, Map<String, ExistingSlijpInfo>>>()
+        val existingSlijpByFile = mutableMapOf<String, Map<String, List<ExistingSlijpInfo>>>()
         val declaredStopIdsByFile = mutableMapOf<String, Set<String>>()
 
         ZipInputStream(ByteArrayInputStream(zipData)).use { zis ->
@@ -126,6 +127,7 @@ class ServiceLinkProducerService(
                             stopVersions[id] = version
                         }
                         existingServiceLinksGlobal.putAll(doc.existingServiceLinks)
+                        pairKeyByServiceLinkIdGlobal.putAll(doc.pairKeyByServiceLinkId)
                         doc.rawPairRefs().forEach { (k, v) -> rawPairRefs.putIfAbsent(k, v) }
 
                         jpStopSequencesByFile[entry.name] = doc.stopSequences
@@ -234,11 +236,12 @@ class ServiceLinkProducerService(
 
                         val plan =
                             netexProcessor.buildZipInjectionPlan(
-                                serviceLinksForFile,
-                                allServiceLinks,
-                                jpStopSequencesByFile[entry.name] ?: emptyMap(),
-                                existingSlijpByFile[entry.name] ?: emptyMap(),
-                                declaredStopIdsByFile[entry.name] ?: emptySet(),
+                                newServiceLinksForThisDoc = serviceLinksForFile,
+                                allServiceLinks = allServiceLinks,
+                                pairKeyByServiceLinkId = pairKeyByServiceLinkIdGlobal,
+                                jpStopSequences = jpStopSequencesByFile[entry.name] ?: emptyMap(),
+                                existingSlijpEntries = existingSlijpByFile[entry.name] ?: emptyMap(),
+                                declaredStopIds = declaredStopIdsByFile[entry.name] ?: emptySet(),
                             )
                         val processedXml = netexProcessor.applyPlan(entryData, plan)
                         val addedCount = serviceLinksForFile.size

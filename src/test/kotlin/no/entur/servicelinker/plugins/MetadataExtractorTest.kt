@@ -94,6 +94,55 @@ class MetadataExtractorTest {
         assertEquals(TransportMode.FERRY, doc.jpModeMap["TST:JourneyPattern:vehicleModes"])
     }
 
+    // --- Existing ServiceLinkInJourneyPattern entries -----------------------------
+
+    @Test
+    fun `existingSlijp keeps every entry of a repeated ServiceLink`() {
+        val doc = extractor.extract("t.xml", readResource("sample-netex-repeated-link.xml"))
+        val jp1 = doc.existingSlijp.getValue("TST:JourneyPattern:JP1")
+        assertEquals(listOf(1, 2, 3, 4), jp1.map { it.order })
+        assertEquals(
+            listOf("TST:ServiceLink:A-B", "TST:ServiceLink:B-C", "TST:ServiceLink:C-A", "TST:ServiceLink:A-B"),
+            jp1.map { it.serviceLinkRef },
+        )
+    }
+
+    @Test
+    fun `pairKeyByServiceLinkId maps every ServiceLink to its stop pair`() {
+        val doc = extractor.extract("t.xml", readResource("sample-netex-repeated-link.xml"))
+        val ab = "TST:ScheduledStopPoint:A_TST:ScheduledStopPoint:B"
+        assertEquals(ab, doc.pairKeyByServiceLinkId["TST:ServiceLink:A-B-alt"])
+        assertEquals(ab, doc.pairKeyByServiceLinkId["TST:ServiceLink:A-B"])
+    }
+
+    @Test
+    fun `existingSlijp keeps an entry without id`() {
+        val xml =
+            """
+            <PublicationDelivery xmlns="http://www.netex.org.uk/netex" version="1.0">
+                <dataObjects>
+                    <ServiceFrame id="TST:ServiceFrame:1" version="1">
+                        <journeyPatterns>
+                            <JourneyPattern id="TST:JourneyPattern:1" version="1">
+                                <linksInSequence>
+                                    <ServiceLinkInJourneyPattern version="1" order="1">
+                                        <ServiceLinkRef ref="TST:ServiceLink:1"/>
+                                    </ServiceLinkInJourneyPattern>
+                                    <ServiceLinkInJourneyPattern id="TST:ServiceLinkInJourneyPattern:2" version="1" order="2">
+                                        <ServiceLinkRef ref="TST:ServiceLink:2"/>
+                                    </ServiceLinkInJourneyPattern>
+                                </linksInSequence>
+                            </JourneyPattern>
+                        </journeyPatterns>
+                    </ServiceFrame>
+                </dataObjects>
+            </PublicationDelivery>
+            """.trimIndent().toByteArray(Charsets.UTF_8)
+        val entries = extractor.extract("t.xml", xml).existingSlijp.getValue("TST:JourneyPattern:1")
+        assertEquals(listOf(null, "TST:ServiceLinkInJourneyPattern:2"), entries.map { it.id })
+        assertEquals("TST:ServiceLink:1", entries.first().serviceLinkRef)
+    }
+
     // --- Reuse-safety ---------------------------------------------------------------
 
     @Test

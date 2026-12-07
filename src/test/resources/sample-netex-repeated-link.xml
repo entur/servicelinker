@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  JourneyPatterns that run over the same ServiceLink more than once (issue #85).
+  JP1: A-B-C-A-B with existing links; orders 1 and 4 both reference ServiceLink:A-B.
+  JP2: A-C, which has no ServiceLink, so the file is always rewritten.
+  JP3: A-B-C-A-B without linksInSequence; the A-B stop pair repeats.
+  JP4: A-B referencing ServiceLink:A-B-alt, one of two ServiceLinks for the same stop pair.
+-->
+<PublicationDelivery xmlns="http://www.netex.org.uk/netex" xmlns:gis="http://www.opengis.net/gml/3.2" version="1.0">
+    <PublicationTimestamp>2026-12-01T10:00:00Z</PublicationTimestamp>
+    <ParticipantRef>TST</ParticipantRef>
+    <dataObjects>
+        <CompositeFrame id="TST:CompositeFrame:1" version="1">
+            <frames>
+                <ServiceFrame id="TST:ServiceFrame:1" version="1">
+                    <lines>
+                        <Line version="1" id="TST:Line:1">
+                            <Name>Repeat</Name>
+                            <TransportMode>bus</TransportMode>
+                        </Line>
+                    </lines>
+                    <scheduledStopPoints>
+                        <ScheduledStopPoint id="TST:ScheduledStopPoint:A" version="1">
+                            <Name>A</Name>
+                            <Location>
+                                <Longitude>10.7522</Longitude>
+                                <Latitude>59.9139</Latitude>
+                            </Location>
+                        </ScheduledStopPoint>
+                        <ScheduledStopPoint id="TST:ScheduledStopPoint:B" version="1">
+                            <Name>B</Name>
+                            <Location>
+                                <Longitude>11.0464</Longitude>
+                                <Latitude>59.9556</Latitude>
+                            </Location>
+                        </ScheduledStopPoint>
+                        <ScheduledStopPoint id="TST:ScheduledStopPoint:C" version="1">
+                            <Name>C</Name>
+                            <Location>
+                                <Longitude>11.1740</Longitude>
+                                <Latitude>60.1450</Latitude>
+                            </Location>
+                        </ScheduledStopPoint>
+                    </scheduledStopPoints>
+                    <serviceLinks>
+                        <ServiceLink id="TST:ServiceLink:A-B-alt" version="1">
+                            <FromPointRef ref="TST:ScheduledStopPoint:A" version="1"/>
+                            <ToPointRef ref="TST:ScheduledStopPoint:B" version="1"/>
+                        </ServiceLink>
+                        <ServiceLink id="TST:ServiceLink:A-B" version="1">
+                            <FromPointRef ref="TST:ScheduledStopPoint:A" version="1"/>
+                            <ToPointRef ref="TST:ScheduledStopPoint:B" version="1"/>
+                        </ServiceLink>
+                        <ServiceLink id="TST:ServiceLink:B-C" version="1">
+                            <FromPointRef ref="TST:ScheduledStopPoint:B" version="1"/>
+                            <ToPointRef ref="TST:ScheduledStopPoint:C" version="1"/>
+                        </ServiceLink>
+                        <ServiceLink id="TST:ServiceLink:C-A" version="1">
+                            <FromPointRef ref="TST:ScheduledStopPoint:C" version="1"/>
+                            <ToPointRef ref="TST:ScheduledStopPoint:A" version="1"/>
+                        </ServiceLink>
+                    </serviceLinks>
+                    <journeyPatterns>
+                        <JourneyPattern id="TST:JourneyPattern:JP1" version="1">
+                            <LineRef ref="TST:Line:1" version="1"/>
+                            <pointsInSequence>
+                                <StopPointInJourneyPattern id="TST:StopPointInJourneyPattern:JP1_1" version="1" order="1">
+                                    <ScheduledStopPointRef ref="TST:ScheduledStopPoint:A" version="1"/>
+                                </StopPointInJourneyPattern>
+                                <StopPointInJourneyPattern id="TST:StopPointInJourneyPattern:JP1_2" version="1" order="2">
+                                    <ScheduledStopPointRef ref="TST:ScheduledStopPoint:B" version="1"/>
+                                </StopPointInJourneyPattern>
+                                <StopPointInJourneyPattern id="TST:StopPointInJourneyPattern:JP1_3" version="1" order="3">
+                                    <ScheduledStopPointRef ref="TST:ScheduledStopPoint:C" version="1"/>
+                                </StopPointInJourneyPattern>
+                                <StopPointInJourneyPattern id="TST:StopPointInJourneyPattern:JP1_4" version="1" order="4">
+                                    <ScheduledStopPointRef ref="TST:ScheduledStopPoint:A" version="1"/>
+                                </StopPointInJourneyPattern>
+                                <StopPointInJourneyPattern id="TST:StopPointInJourneyPattern:JP1_5" version="1" order="5">
+                                    <ScheduledStopPointRef ref="TST:ScheduledStopPoint:B" version="1"/>
+                                </StopPointInJourneyPattern>
+                            </pointsInSequence>
+                            <linksInSequence>
+                                <ServiceLinkInJourneyPattern id="TST:ServiceLinkInJourneyPattern:JP1_1" version="1" order="1">
+                                    <ServiceLinkRef ref="TST:ServiceLink:A-B" version="1"/>
+                                </ServiceLinkInJourneyPattern>
+                                <ServiceLinkInJourneyPattern id="TST:ServiceLinkInJourneyPattern:JP1_2" version="1" order="2">
+                                    <ServiceLinkRef ref="TST:ServiceLink:B-C" version="1"/>
+                                </ServiceLinkInJourneyPattern>
+                                <ServiceLinkInJourneyPattern id="TST:ServiceLinkInJourneyPattern:JP1_3" version="1" order="3">
+                                    <ServiceLinkRef ref="TST:ServiceLink:C-A" version="1"/>
+                                </ServiceLinkInJourneyPattern>
+                                <ServiceLinkInJourneyPattern id="TST:ServiceLinkInJourneyPattern:JP1_4" version="1" order="4">
+                                    <ServiceLinkRef ref="TST:ServiceLink:A-B" version="1"/>
+                                </ServiceLinkInJourneyPattern>
+                            </linksInSequence>
+                        </JourneyPattern>
+                        <JourneyPattern id="TST:JourneyPattern:JP2" version="1">
+                            <LineRef ref="TST:Line:1" version="1"/>
+                            <pointsInSequence>
+                                <StopPointInJourneyPattern id="TST:StopPointInJourneyPattern:JP2_1" version="1" order="1">
+                                    <ScheduledStopPointRef ref="TST:ScheduledStopPoint:A" version="1"/>
+                                </StopPointInJourneyPattern>
+                                <StopPointInJourneyPattern id="TST:StopPointInJourneyPattern:JP2_2" version="1" order="2">
+                                    <ScheduledStopPointRef ref="TST:ScheduledStopPoint:C" version="1"/>
+                                </StopPointInJourneyPattern>
+                            </pointsInSequence>
+                        </JourneyPattern>
+                        <JourneyPattern id="TST:JourneyPattern:JP3" version="1">
+                            <LineRef ref="TST:Line:1" version="1"/>
+                            <pointsInSequence>
+                                <StopPointInJourneyPattern id="TST:StopPointInJourneyPattern:JP3_1" version="1" order="1">
+                                    <ScheduledStopPointRef ref="TST:ScheduledStopPoint:A" version="1"/>
+                                </StopPointInJourneyPattern>
+                                <StopPointInJourneyPattern id="TST:StopPointInJourneyPattern:JP3_2" version="1" order="2">
+                                    <ScheduledStopPointRef ref="TST:ScheduledStopPoint:B" version="1"/>
+                                </StopPointInJourneyPattern>
+                                <StopPointInJourneyPattern id="TST:StopPointInJourneyPattern:JP3_3" version="1" order="3">
+                                    <ScheduledStopPointRef ref="TST:ScheduledStopPoint:C" version="1"/>
+                                </StopPointInJourneyPattern>
+                                <StopPointInJourneyPattern id="TST:StopPointInJourneyPattern:JP3_4" version="1" order="4">
+                                    <ScheduledStopPointRef ref="TST:ScheduledStopPoint:A" version="1"/>
+                                </StopPointInJourneyPattern>
+                                <StopPointInJourneyPattern id="TST:StopPointInJourneyPattern:JP3_5" version="1" order="5">
+                                    <ScheduledStopPointRef ref="TST:ScheduledStopPoint:B" version="1"/>
+                                </StopPointInJourneyPattern>
+                            </pointsInSequence>
+                        </JourneyPattern>
+                        <JourneyPattern id="TST:JourneyPattern:JP4" version="1">
+                            <LineRef ref="TST:Line:1" version="1"/>
+                            <pointsInSequence>
+                                <StopPointInJourneyPattern id="TST:StopPointInJourneyPattern:JP4_1" version="1" order="1">
+                                    <ScheduledStopPointRef ref="TST:ScheduledStopPoint:A" version="1"/>
+                                </StopPointInJourneyPattern>
+                                <StopPointInJourneyPattern id="TST:StopPointInJourneyPattern:JP4_2" version="1" order="2">
+                                    <ScheduledStopPointRef ref="TST:ScheduledStopPoint:B" version="1"/>
+                                </StopPointInJourneyPattern>
+                            </pointsInSequence>
+                            <linksInSequence>
+                                <ServiceLinkInJourneyPattern id="TST:ServiceLinkInJourneyPattern:JP4_1" version="1" order="1">
+                                    <ServiceLinkRef ref="TST:ServiceLink:A-B-alt" version="1"/>
+                                </ServiceLinkInJourneyPattern>
+                            </linksInSequence>
+                        </JourneyPattern>
+                    </journeyPatterns>
+                </ServiceFrame>
+            </frames>
+        </CompositeFrame>
+    </dataObjects>
+</PublicationDelivery>

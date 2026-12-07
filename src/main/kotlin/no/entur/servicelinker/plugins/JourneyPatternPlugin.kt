@@ -7,9 +7,9 @@ import org.entur.netex.tools.lib.plugin.AbstractNetexPlugin
 import org.xml.sax.Attributes
 
 /**
- * Mirrors `NetexProcessor.collectJpStopSequences`, `collectExistingSlijpEntries`,
- * and captures the per-JP mode inputs (direct TransportMode/VehicleMode, LineRef, RouteRef)
- * that `buildJpModeMap` resolves using the Line/Route maps supplied by [LineRoutePlugin].
+ * Collects per document: JP stop sequences, existing ServiceLinkInJourneyPattern entries per JP,
+ * and the per-JP mode inputs (direct TransportMode/VehicleMode, LineRef, RouteRef) that
+ * [MetadataExtractor.resolveJpModeMap] resolves using the Line/Route maps from [LineRoutePlugin].
  */
 internal class JourneyPatternPlugin : AbstractNetexPlugin() {
     data class JpModeInputs(
@@ -19,16 +19,16 @@ internal class JourneyPatternPlugin : AbstractNetexPlugin() {
     )
 
     private val _stopSequences = mutableMapOf<String, Map<String, List<String>>>()
-    private val _existingSlijp = mutableMapOf<String, Map<String, Map<String, ExistingSlijpInfo>>>()
+    private val _existingSlijp = mutableMapOf<String, Map<String, List<ExistingSlijpInfo>>>()
     private val _jpModeInputs = mutableMapOf<String, Map<String, JpModeInputs>>()
 
     val stopSequences: Map<String, Map<String, List<String>>> get() = _stopSequences
-    val existingSlijp: Map<String, Map<String, Map<String, ExistingSlijpInfo>>> get() = _existingSlijp
+    val existingSlijp: Map<String, Map<String, List<ExistingSlijpInfo>>> get() = _existingSlijp
     val jpModeInputs: Map<String, Map<String, JpModeInputs>> get() = _jpModeInputs
 
     // Order-preserving: downstream (rawPairRefs, injection plans) walks JPs in document order.
     private var docSequences: MutableMap<String, List<String>> = linkedMapOf()
-    private var docSlijp: MutableMap<String, Map<String, ExistingSlijpInfo>> = linkedMapOf()
+    private var docSlijp: MutableMap<String, List<ExistingSlijpInfo>> = linkedMapOf()
     private var docModes: MutableMap<String, JpModeInputs> = linkedMapOf()
 
     private var jpId: String? = null
@@ -36,7 +36,7 @@ internal class JourneyPatternPlugin : AbstractNetexPlugin() {
     private var jpLineRef: String? = null
     private var jpRouteRef: String? = null
     private val orderedRefs = mutableListOf<Pair<Int, String>>()
-    private val slijpEntries = mutableMapOf<String, ExistingSlijpInfo>()
+    private val slijpEntries = mutableListOf<ExistingSlijpInfo>()
 
     private var inSpijp = false
     private var spijpOrder: Int = 0
@@ -45,6 +45,8 @@ internal class JourneyPatternPlugin : AbstractNetexPlugin() {
 
     private var inSlijp = false
     private var slijpId: String? = null
+    private var slijpOrder: Int = 0
+    private var slijpOrderFallback = 0
     private var slijpVersion: String? = null
     private var slijpServiceLinkRef: String? = null
     private var slijpServiceLinkRefVersion: String? = null
@@ -95,6 +97,8 @@ internal class JourneyPatternPlugin : AbstractNetexPlugin() {
             "ServiceLinkInJourneyPattern" -> {
                 inSlijp = true
                 slijpId = attributes?.getValue("id")
+                slijpOrderFallback += 1
+                slijpOrder = attributes?.getValue("order")?.toIntOrNull() ?: slijpOrderFallback
                 slijpVersion = attributes?.getValue("version")
                 slijpServiceLinkRef = null
                 slijpServiceLinkRefVersion = null
@@ -149,12 +153,15 @@ internal class JourneyPatternPlugin : AbstractNetexPlugin() {
             "ServiceLinkInJourneyPattern" -> {
                 val ref = slijpServiceLinkRef
                 if (ref != null) {
-                    slijpEntries[ref] =
+                    slijpEntries.add(
                         ExistingSlijpInfo(
-                            id = slijpId ?: "",
+                            id = slijpId?.ifBlank { null },
                             version = slijpVersion?.ifBlank { null } ?: "1",
+                            order = slijpOrder,
+                            serviceLinkRef = ref,
                             serviceLinkRefVersion = slijpServiceLinkRefVersion,
-                        )
+                        ),
+                    )
                 }
                 inSlijp = false
                 slijpId = null
@@ -168,7 +175,7 @@ internal class JourneyPatternPlugin : AbstractNetexPlugin() {
                 if (id != null) {
                     val refs = orderedRefs.sortedBy { it.first }.map { it.second }
                     if (refs.size >= 2) docSequences[id] = refs
-                    if (slijpEntries.isNotEmpty()) docSlijp[id] = slijpEntries.toMap()
+                    if (slijpEntries.isNotEmpty()) docSlijp[id] = slijpEntries.toList()
                     docModes[id] = JpModeInputs(jpDirectMode, jpLineRef, jpRouteRef)
                 }
                 resetJp(null)
@@ -193,6 +200,8 @@ internal class JourneyPatternPlugin : AbstractNetexPlugin() {
         jpRouteRef = null
         orderedRefs.clear()
         slijpEntries.clear()
+        slijpOrderFallback = 0
+        slijpOrder = 0
         spijpOrderFallback = 0
         spijpOrder = 0
         spijpRef = null

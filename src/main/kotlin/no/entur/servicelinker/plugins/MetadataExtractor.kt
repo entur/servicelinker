@@ -44,6 +44,7 @@ class MetadataExtractor {
                     stopIdsAndVersions = stopPointPlugin.stopIdsAndVersions[name].orEmpty(),
                     assignments = stopAssignmentPlugin.assignments[name].orEmpty(),
                     existingServiceLinks = serviceLinkPlugin.serviceLinks[name].orEmpty(),
+                    pairKeyByServiceLinkId = serviceLinkPlugin.pairKeyByServiceLinkId[name].orEmpty(),
                     stopSequences = journeyPatternPlugin.stopSequences[name].orEmpty(),
                     existingSlijp = journeyPatternPlugin.existingSlijp[name].orEmpty(),
                     jpModeMap =
@@ -95,8 +96,11 @@ data class DocResults(
     val stopIdsAndVersions: Map<String, String>,
     val assignments: Map<String, String>,
     val existingServiceLinks: Map<String, String>,
+    /** `${fromRef}_${toRef}` per ServiceLink id, for every ServiceLink in the document. */
+    val pairKeyByServiceLinkId: Map<String, String>,
     val stopSequences: Map<String, List<String>>,
-    val existingSlijp: Map<String, Map<String, ExistingSlijpInfo>>,
+    /** Existing ServiceLinkInJourneyPattern entries per JP, in document order. */
+    val existingSlijp: Map<String, List<ExistingSlijpInfo>>,
     val jpModeMap: Map<String, TransportMode?>,
 ) {
     /**

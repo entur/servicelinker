@@ -5,14 +5,17 @@ import org.entur.netex.tools.lib.plugin.AbstractNetexPlugin
 import org.xml.sax.Attributes
 
 /**
- * Mirrors `NetexProcessor.extractExistingServiceLinks`.
- * Produces per-document: Map<"${fromRef}_${toRef}", serviceLinkId>.
+ * Produces per document: Map<"${fromRef}_${toRef}", serviceLinkId> (last one wins when a pair has
+ * several ServiceLinks) and the inverse Map<serviceLinkId, "${fromRef}_${toRef}"> for every link.
  */
 internal class ServiceLinkPlugin : AbstractNetexPlugin() {
     private val _serviceLinks = mutableMapOf<String, Map<String, String>>()
+    private val _pairKeyByServiceLinkId = mutableMapOf<String, Map<String, String>>()
     val serviceLinks: Map<String, Map<String, String>> get() = _serviceLinks
+    val pairKeyByServiceLinkId: Map<String, Map<String, String>> get() = _pairKeyByServiceLinkId
 
     private var docLinks: MutableMap<String, String> = mutableMapOf()
+    private var docPairs: MutableMap<String, String> = mutableMapOf()
 
     private var currentId: String? = null
     private var fromRef: String? = null
@@ -20,7 +23,7 @@ internal class ServiceLinkPlugin : AbstractNetexPlugin() {
 
     override fun getName() = "ServiceLinkPlugin"
 
-    override fun getDescription() = "Collects existing ServiceLink (fromRef, toRef) → id mappings"
+    override fun getDescription() = "Collects existing ServiceLink stop pair to id mappings, and the inverse"
 
     override fun getSupportedElementTypes(): Set<String> =
         setOf(
@@ -60,7 +63,9 @@ internal class ServiceLinkPlugin : AbstractNetexPlugin() {
             val f = fromRef
             val t = toRef
             if (id != null && !f.isNullOrBlank() && !t.isNullOrBlank()) {
-                docLinks["${f}_$t"] = id
+                val pairKey = "${f}_$t"
+                docLinks[pairKey] = id
+                docPairs[id] = pairKey
             }
             currentId = null
             fromRef = null
@@ -71,5 +76,7 @@ internal class ServiceLinkPlugin : AbstractNetexPlugin() {
     override fun endDocument(documentName: String) {
         _serviceLinks[documentName] = docLinks.toMap()
         docLinks = mutableMapOf()
+        _pairKeyByServiceLinkId[documentName] = docPairs.toMap()
+        docPairs = mutableMapOf()
     }
 }
