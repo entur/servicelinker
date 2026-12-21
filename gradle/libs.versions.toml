@@ -3,12 +3,12 @@ kotlin = "2.5.0"
 ktlint = "14.2.0"
 logstash-logback-encoder = "9.0"
 mockk = "1.14.13"
-netex-tools = "1.0.0"
+netex-tools = "1.0.1"
 spring-boot = "4.2.0"
 spring-cloud-gcp = "8.4.0"
 spring-dependency-management = "1.1.7"
 testcontainers = "2.0.5"
-wiremock = "3.13.2"
+wiremock = "3.13.3"
 
 [libraries]
 spring-boot-starter = { module = "org.springframework.boot:spring-boot-starter" }
