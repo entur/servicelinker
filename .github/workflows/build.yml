@@ -70,21 +70,24 @@ jobs:
       image_artifact: ${{ needs.docker-build.outputs.image_artifact }}
 
   # Push and deploy happen in the internal entur/servicelinker-deployment-config.
+  # Its .github/dispatch_allowlist.yaml must allow this workflow. Success here
+  # means the dispatch was accepted, not that the deploy succeeded.
   trigger-deploy:
     if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && github.repository_owner == 'entur' }}
     needs: [gradle-build, lint, docker-build]
+    permissions:
+      id-token: write
+    uses: entur/gha-workflow-dispatch/.github/workflows/dispatch.yml@f9c34ffe71ac333ff70409e7be41bf7fe94fdaa6 # v1.0.0
+    with:
+      workflow_type: deploy
+      target_repository: entur/servicelinker-deployment-config
+
+  # Shows where to find the deploy run, since the dispatcher returns no URL.
+  deploy-link:
+    needs: [trigger-deploy]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    environment: deploy-trigger
     permissions: {}
     steps:
-      - env:
-          GH_TOKEN: ${{ secrets.DEPLOY_TRIGGER_TOKEN }}
-        # REST dispatch with an explicit ref: the token only has Actions access,
-        # which `gh workflow run`'s default-branch lookup can't use. A missing
-        # run link must not fail the job once the dispatch went through.
-        run: |
-          out=$(gh api -X POST repos/entur/servicelinker-deployment-config/actions/workflows/deploy.yml/dispatches \
-            -f ref=main -f "inputs[run_id]=$GITHUB_RUN_ID" -F return_run_details=true)
-          url=$(jq -r '.html_url // empty' <<<"$out" 2>/dev/null || true)
-          echo "Deploy run: ${url:-https://github.com/entur/servicelinker-deployment-config/actions/workflows/deploy.yml}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: |
+          echo "Dispatch accepted. Look for \"Deploy servicelinker run $GITHUB_RUN_ID\" in https://github.com/entur/servicelinker-deployment-config/actions/workflows/deploy.yml" | tee -a "$GITHUB_STEP_SUMMARY"
