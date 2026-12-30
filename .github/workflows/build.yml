@@ -77,7 +77,7 @@ jobs:
     needs: [gradle-build, lint, docker-build]
     permissions:
       id-token: write
-    uses: entur/gha-workflow-dispatch/.github/workflows/dispatch.yml@f9c34ffe71ac333ff70409e7be41bf7fe94fdaa6 # v1.0.0
+    uses: entur/gha-workflow-dispatch/.github/workflows/dispatch.yml@v1
     with:
       workflow_type: deploy
       target_repository: entur/servicelinker-deployment-config
