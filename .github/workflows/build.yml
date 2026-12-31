@@ -70,24 +70,8 @@ jobs:
       image_artifact: ${{ needs.docker-build.outputs.image_artifact }}
 
   # Push and deploy happen in the internal entur/servicelinker-deployment-config.
-  # Its .github/dispatch_allowlist.yaml must allow this workflow. Success here
-  # means the dispatch was accepted, not that the deploy succeeded.
   trigger-deploy:
-    if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && github.repository_owner == 'entur' }}
     needs: [gradle-build, lint, docker-build]
     permissions:
       id-token: write
-    uses: entur/gha-workflow-dispatch/.github/workflows/dispatch.yml@v1
-    with:
-      workflow_type: deploy
-      target_repository: entur/servicelinker-deployment-config
-
-  # Shows where to find the deploy run, since the dispatcher returns no URL.
-  deploy-link:
-    needs: [trigger-deploy]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions: {}
-    steps:
-      - run: |
-          echo "Dispatch accepted. Look for \"Deploy servicelinker run $GITHUB_RUN_ID\" in https://github.com/entur/servicelinker-deployment-config/actions/workflows/deploy.yml" | tee -a "$GITHUB_STEP_SUMMARY"
+    uses: entur/ror-gha-workflows/.github/workflows/handover-trigger.yml@v1
